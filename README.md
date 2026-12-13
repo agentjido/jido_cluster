@@ -1,9 +1,11 @@
 # Jido Cluster
 
 > [!IMPORTANT]
-> **The standalone `jido_cluster` package is planned for deprecation.** The plan is to add opt-in clustering to [Jido v3](https://github.com/agentjido/jido) for a limited set of use cases. This work is still in planning.
->
-> If your application uses `jido_cluster`, stay on a compatible Jido v2 version until migration guidance is available. Before you upgrade, check which clustering features your application needs.
+> **Jido Cluster stays a standalone package.** The default profile targets Jido v2.
+> The [experimental Jido v3 profile](guides/jido-v3.md) uses core Address placement
+> for planned moves and optional automatic recovery after a member disconnects.
+> It requires a local checkout with `Jido.Instance.Mesh`.
+> The remaining sections describe the v2 runtime.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/jido_cluster.svg)](https://hex.pm/packages/jido_cluster)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/jido_cluster/)

@@ -2,6 +2,10 @@
 
 `jido_cluster` provides distributed keyed ownership for Jido agents.
 
+For the opt-in [v3 manager](guides/jido-v3.md), use string keys and a single
+authority. Enable `failover: :automatic` only when a disconnect should
+revoke the member's ownership. The rules below apply to v2.
+
 ## Core Rules
 
 - Route keyed operations through `JidoCluster.InstanceManager`.
