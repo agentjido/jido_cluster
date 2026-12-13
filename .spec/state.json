@@ -410,6 +410,22 @@
         "subject_id": "jido_cluster.package"
       },
       {
+        "file": ".spec/specs/package.spec.md",
+        "id": "jido_cluster.package.v3_failover",
+        "priority": "must",
+        "stability": "evolving",
+        "statement": "With automatic failover enabled, the v3 manager shall recover the committed state of a disconnected owner's keys on the next call to a surviving member while the authority remains available.",
+        "subject_id": "jido_cluster.package"
+      },
+      {
+        "file": ".spec/specs/package.spec.md",
+        "id": "jido_cluster.package.v3_placement",
+        "priority": "must",
+        "stability": "evolving",
+        "statement": "The opt-in Jido v3 build shall route string keys through core Address placement and preserve committed state across a planned ownership change.",
+        "subject_id": "jido_cluster.package"
+      },
+      {
         "file": ".spec/specs/jido_cluster.partition_policy.spec.md",
         "id": "jido_cluster.partition_policy.freeze_unfreeze_telemetry",
         "priority": "should",
@@ -1293,6 +1309,14 @@
           "surface": [
             "mix.exs",
             "mix.lock",
+            ".github/workflows/jido-v3.yml",
+            "v3/mix.lock",
+            "v3/lib/jido/cluster/instance_manager.ex",
+            "v3/lib/jido/cluster/topology.ex",
+            "v3/support/guest.ex",
+            "v3/test/test_helper.exs",
+            "v3/test/jido_cluster/distributed/manager_test.exs",
+            "guides/jido-v3.md",
             "README.md",
             "lib/jido/cluster.ex",
             "lib/jido/cluster/instance_manager.ex",
@@ -1566,6 +1590,16 @@
       },
       {
         "covers": [
+          "jido_cluster.package.v3_placement",
+          "jido_cluster.package.v3_failover"
+        ],
+        "file": ".spec/specs/package.spec.md",
+        "kind": "test_file",
+        "subject_id": "jido_cluster.package",
+        "target": "v3/test/jido_cluster/distributed/manager_test.exs"
+      },
+      {
+        "covers": [
           "jido_cluster.package.alpha_status",
           "jido_cluster.package.public_namespace",
           "jido_cluster.package.connected_beam_runtime",
@@ -1766,10 +1800,10 @@
     "decisions": 1,
     "exceptions": 0,
     "findings": 0,
-    "requirements": 74,
+    "requirements": 76,
     "scenarios": 22,
     "subjects": 15,
-    "verifications": 39
+    "verifications": 40
   },
   "verification": {
     "claims": [
@@ -2456,6 +2490,28 @@
         "verification_index": 1
       },
       {
+        "cover_id": "jido_cluster.package.v3_failover",
+        "file": ".spec/specs/package.spec.md",
+        "kind": "test_file",
+        "meets_minimum": true,
+        "required_strength": "claimed",
+        "strength": "linked",
+        "subject_id": "jido_cluster.package",
+        "target": "v3/test/jido_cluster/distributed/manager_test.exs",
+        "verification_index": 0
+      },
+      {
+        "cover_id": "jido_cluster.package.v3_placement",
+        "file": ".spec/specs/package.spec.md",
+        "kind": "test_file",
+        "meets_minimum": true,
+        "required_strength": "claimed",
+        "strength": "linked",
+        "subject_id": "jido_cluster.package",
+        "target": "v3/test/jido_cluster/distributed/manager_test.exs",
+        "verification_index": 0
+      },
+      {
         "cover_id": "jido_cluster.package.alpha_status",
         "file": ".spec/specs/package.spec.md",
         "kind": "readme_file",
@@ -2464,7 +2520,7 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "README.md",
-        "verification_index": 0
+        "verification_index": 1
       },
       {
         "cover_id": "jido_cluster.package.connected_beam_runtime",
@@ -2475,7 +2531,7 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "README.md",
-        "verification_index": 0
+        "verification_index": 1
       },
       {
         "cover_id": "jido_cluster.package.deployment_model",
@@ -2486,7 +2542,7 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "README.md",
-        "verification_index": 0
+        "verification_index": 1
       },
       {
         "cover_id": "jido_cluster.package.narrow_non_goals",
@@ -2497,7 +2553,7 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "README.md",
-        "verification_index": 0
+        "verification_index": 1
       },
       {
         "cover_id": "jido_cluster.package.public_namespace",
@@ -2508,7 +2564,7 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "README.md",
-        "verification_index": 0
+        "verification_index": 1
       },
       {
         "cover_id": "jido_cluster.package.dependency_sources",
@@ -2519,17 +2575,6 @@
         "strength": "linked",
         "subject_id": "jido_cluster.package",
         "target": "mix.exs",
-        "verification_index": 1
-      },
-      {
-        "cover_id": "jido_cluster.package.public_namespace",
-        "file": ".spec/specs/package.spec.md",
-        "kind": "source_file",
-        "meets_minimum": true,
-        "required_strength": "claimed",
-        "strength": "linked",
-        "subject_id": "jido_cluster.package",
-        "target": "lib/jido/cluster.ex",
         "verification_index": 2
       },
       {
@@ -2540,8 +2585,19 @@
         "required_strength": "claimed",
         "strength": "linked",
         "subject_id": "jido_cluster.package",
-        "target": "lib/jido/cluster/instance_manager.ex",
+        "target": "lib/jido/cluster.ex",
         "verification_index": 3
+      },
+      {
+        "cover_id": "jido_cluster.package.public_namespace",
+        "file": ".spec/specs/package.spec.md",
+        "kind": "source_file",
+        "meets_minimum": true,
+        "required_strength": "claimed",
+        "strength": "linked",
+        "subject_id": "jido_cluster.package",
+        "target": "lib/jido/cluster/instance_manager.ex",
+        "verification_index": 4
       },
       {
         "cover_id": "jido_cluster.partition_policy.freeze_uses_connected_quorum",
@@ -2945,7 +3001,7 @@
     "strength_summary": {
       "claimed": 76,
       "executed": 0,
-      "linked": 30
+      "linked": 32
     },
     "threshold_failures": 0
   },

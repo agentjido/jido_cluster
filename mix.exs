@@ -5,7 +5,29 @@ defmodule JidoCluster.MixProject do
   @source_url "https://github.com/agentjido/jido_cluster"
   @description "Clustered keyed singleton runtime and storage adapters for Jido agents."
 
+  # The v3 API is unreleased. Keep the v2 dependency graph and lock independent.
   def project do
+    case System.get_env("JIDO_CLUSTER_JIDO_PATH") do
+      nil -> v2_project()
+      path -> v3_project(Path.expand(path))
+    end
+  end
+
+  defp v3_project(path) do
+    [
+      app: :jido_cluster,
+      version: @version,
+      elixir: "~> 1.18",
+      elixirc_paths: ["v3/lib"],
+      test_paths: ["v3/test"],
+      build_path: "_build/v3",
+      deps_path: "deps/v3",
+      lockfile: "v3/mix.lock",
+      deps: [{:jido, path: path}]
+    ]
+  end
+
+  defp v2_project do
     [
       app: :jido_cluster,
       version: @version,
@@ -43,10 +65,11 @@ defmodule JidoCluster.MixProject do
   end
 
   def application do
-    [
-      extra_applications: [:logger],
-      mod: {JidoCluster.Application, []}
-    ]
+    if System.get_env("JIDO_CLUSTER_JIDO_PATH") do
+      [extra_applications: [:logger]]
+    else
+      [extra_applications: [:logger], mod: {JidoCluster.Application, []}]
+    end
   end
 
   def cli do
@@ -146,6 +169,7 @@ defmodule JidoCluster.MixProject do
     [
       files: [
         "lib",
+        "v3/lib",
         "config",
         "guides",
         ".spec",
@@ -175,6 +199,7 @@ defmodule JidoCluster.MixProject do
       extras: [
         "README.md",
         "guides/getting-started.md",
+        "guides/jido-v3.md",
         "guides/fly-multi-region-failover-demo.md",
         "CHANGELOG.md",
         "CONTRIBUTING.md",

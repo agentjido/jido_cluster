@@ -1,0 +1,44 @@
+name: Jido v3 integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # This profile needs a second checkout until the Mesh API ships on Hex.
+  placement:
+    name: Planned moves and member failover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MIX_ENV: test
+      JIDO_CLUSTER_JIDO_PATH: ${{ github.workspace }}/jido
+    defaults:
+      run:
+        working-directory: jido_cluster
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: jido_cluster
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentjido/jido
+          ref: 8288af0acbcbc756fb3df86f691470d801ab44d8 # Jido PR 600
+          path: jido
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+      - run: mix deps.get --check-locked
+      - run: mix compile --warnings-as-errors
+      - run: mix test --warnings-as-errors
