@@ -96,9 +96,15 @@ defmodule Jido.Cluster.Federation.Gate do
   @spec close(t()) :: :ok | {:error, :not_owner}
   def close(gate) do
     case :ets.info(gate.table, :owner) do
-      :undefined -> :ok
-      owner when owner == self() -> :ets.delete(gate.table) && :ok
-      _ -> {:error, :not_owner}
+      :undefined ->
+        :ok
+
+      owner when owner == self() ->
+        true = :ets.delete(gate.table)
+        :ok
+
+      _ ->
+        {:error, :not_owner}
     end
   end
 end
