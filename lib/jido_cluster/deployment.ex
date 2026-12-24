@@ -234,7 +234,8 @@ defmodule Jido.Cluster.Deployment do
   end
 
   defp deployment_authority(%{owner: owner, scope: scope, activation: activation}, selected)
-       when is_pid(owner) and is_tuple(scope) and is_map(activation) and is_map(selected), do: :ok
+       when is_pid(owner) and is_tuple(scope) and is_map(activation) and is_map(selected),
+       do: :ok
 
   defp deployment_authority(_, _), do: {:error, :deployment_authority_required}
 

@@ -315,7 +315,9 @@ defmodule Jido.Cluster.Federation.Bridge do
 
   defp targets_valid(targets, limits) when is_list(targets) do
     if length(targets) < limits.max_hosts and Enum.all?(targets, &target_valid?/1) and
-         length(targets) == length(Enum.uniq_by(targets, & &1.host)), do: :ok, else: {:error, :invalid_targets}
+         length(targets) == length(Enum.uniq_by(targets, & &1.host)),
+       do: :ok,
+       else: {:error, :invalid_targets}
   end
 
   defp targets_valid(_, _), do: {:error, :invalid_targets}
