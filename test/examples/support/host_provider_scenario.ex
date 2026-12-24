@@ -290,6 +290,14 @@ defmodule JidoCluster.Examples.Support.HostProviderScenario do
 
     assert cluster_call(c.cluster, c.control, Node, :connect, [c.worker])
     eventually(fn -> c.worker in cluster_call(c.cluster, c.control, Node, :list, []) end)
+    if Map.has_key?(c, :docker), do: rejoin_table(c)
+  end
+
+  # A Docker worker holds no table copy. Mnesia does not rejoin a partitioned
+  # node on reconnect, so Agent persistence would wait for the table.
+  defp rejoin_table(c) do
+    assert {:ok, _} = cluster_call(c.cluster, c.worker, :mnesia, :change_config, [:extra_db_nodes, [c.control]])
+    assert :ok = cluster_call(c.cluster, c.worker, :mnesia, :wait_for_tables, [[c.table], 5_000])
   end
 
   defp resource(c, worker) do
