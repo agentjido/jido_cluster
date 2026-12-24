@@ -26,6 +26,11 @@ defmodule JidoCluster.MixProject do
       name: "Jido Cluster",
       description: "Connected BEAM cluster foundation for Jido V3 agents.",
       source_url: @source_url,
+      package: [
+        files: ~w(lib guides mix.exs README.md LICENSE CHANGELOG.md usage-rules.md .formatter.exs),
+        licenses: ["Apache-2.0"],
+        links: %{"GitHub" => @source_url}
+      ],
       docs: [
         main: "readme",
         extras: [
