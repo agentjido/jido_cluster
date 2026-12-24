@@ -21,6 +21,8 @@ defmodule JidoCluster.MixProject do
         "test/examples/11_system/11_02_provider_lifecycle/docker_acceptance.exs"
       ],
       start_permanent: Mix.env() == :prod,
+      # Example-test cases and the Docker host fixture are test code, like test/support.
+      test_coverage: [ignore_modules: [~r/^JidoCluster\.(Examples\.Support|Test)\./]],
       deps: deps(),
       aliases: aliases(),
       name: "Jido Cluster",
