@@ -3,6 +3,7 @@ defmodule JidoCluster.DeploymentTest do
   alias Jido.Cluster
   alias Jido.Cluster.Deployment.Operation
   alias Jido.Cluster.HostRuntime
+  alias Jido.Cluster.Instance.Service, as: ScopeService
   alias Jido.Topology.Controller
   alias JidoCluster.Test.WorkerTopology, as: RequirementScheduling
 
@@ -15,6 +16,42 @@ defmodule JidoCluster.DeploymentTest do
     start_supervised!({Service, journal: :memory, pools: [workers: [hosts: hosts]]})
     {:ok, config} = Cluster.config(Service)
     %{config: config, topology: RequirementScheduling.new!(id: "workload")}
+  end
+
+  test "every mutation requires a request token and starts nothing without one", c do
+    for result <- [
+          Cluster.deploy(Service, c.topology, []),
+          Cluster.stop(Service, "workload", request: Cluster.request_id(Service)),
+          Cluster.drain(Service, node(), []),
+          Cluster.enable_host(Service, node(), []),
+          Cluster.acquire_host(Service, node(), []),
+          Cluster.release_host(Service, node(), [])
+        ] do
+      assert {:error, :invalid_request_id} = result
+    end
+
+    assert Controller.whereis(c.config.jido, "workload") == nil
+    assert Cluster.claims(Service) == []
+  end
+
+  test "stale task callbacks from other processes never change scope state", c do
+    before = Cluster.status(Service)
+
+    for {request, reply} <- [
+          {{:binding_repair_prepare, "workload"}, {:error, :stale_binding_repair}},
+          {{:binding_repair_result, "workload", nil, 0, :ok}, {:error, :stale_binding_repair}},
+          {{:binding_repair_refused, "workload", :lost}, {:error, :stale_binding_repair}},
+          {{:federation_attaching, "workload", nil, %{}, 0}, {:error, :stale_binding_intent}},
+          {{:federation_ready, "workload", nil, %{}}, {:error, :stale_binding_intent}},
+          {{:deployment, "workload"}, {:error, :not_found}}
+        ] do
+      assert ScopeService.call(Service, request) == reply
+    end
+
+    assert {:error, _} = ScopeService.call(Service, {:confirm_host, "unknown-operation", node(), "incarnation"})
+    assert Cluster.status(Service) == before
+    assert Cluster.claims(Service) == []
+    assert Controller.whereis(c.config.jido, "workload") == nil
   end
 
   test "absent or changed controllers are reported without starting core work", c do

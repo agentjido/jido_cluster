@@ -52,6 +52,7 @@ defmodule JidoCluster.EntityTest do
     assert {:ok, %{keyspace: nil, identity: "unscoped"}} = Identity.parse(id)
 
     assert {:error, :invalid_entity_workload} = Entity.new(%{definition_id: "devices/v1", agent: Counter})
+    assert {:ok, %{keyspace: nil}} = Entity.new(definition_id: "devices/unscoped", agent: Counter)
 
     assert {:error, :invalid_entity_call} =
              Entity.call(
