@@ -3,7 +3,7 @@ name: V3 Foundation CI
 on:
   pull_request:
   push:
-    branches: [main, v3-spike]
+    branches: [main, v3, v3-spike]
 
 permissions:
   contents: read
@@ -11,6 +11,14 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+# The local V3 path dependencies are pinned to the commits this branch builds
+# against. jido_action and jido_signal no longer have release/v3 branches, and
+# Jido release/v3 now bundles Action and Signal. Move these pins together.
+env:
+  JIDO_REF: c05f57d4f6e7966b1a3f9b07543af06fe80ffe5d
+  JIDO_ACTION_REF: 8e9b3f7b268e175091b0eb3720bab3b8633d3c24
+  JIDO_SIGNAL_REF: 5a09b6bc6d1d192d13f910e5106459e8f0049b29
 
 jobs:
   test:
@@ -30,17 +38,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido
-          ref: release/v3
+          ref: ${{ env.JIDO_REF }}
           path: jido
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido_action
-          ref: release/v3
+          ref: ${{ env.JIDO_ACTION_REF }}
           path: jido_action
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido_signal
-          ref: release/v3
+          ref: ${{ env.JIDO_SIGNAL_REF }}
           path: jido_signal
       - uses: erlef/setup-beam@v1
         with:
@@ -71,6 +79,53 @@ jobs:
         working-directory: jido_cluster
         run: mix test.examples
 
+  plumbline:
+    name: Plumbline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: jido_cluster
+      - uses: actions/checkout@v4
+        with:
+          repository: agentjido/jido
+          ref: ${{ env.JIDO_REF }}
+          path: jido
+      - uses: actions/checkout@v4
+        with:
+          repository: agentjido/jido_action
+          ref: ${{ env.JIDO_ACTION_REF }}
+          path: jido_action
+      - uses: actions/checkout@v4
+        with:
+          repository: agentjido/jido_signal
+          ref: ${{ env.JIDO_SIGNAL_REF }}
+          path: jido_signal
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "29"
+          elixir-version: "1.20"
+      - name: Restore PLT cache
+        uses: actions/cache@v4
+        with:
+          path: jido_cluster/priv/plts
+          key: ${{ runner.os }}-plumbline-plt-otp29-elixir1.20-${{ hashFiles('jido_cluster/mix.lock') }}-${{ env.JIDO_REF }}
+          restore-keys: |
+            ${{ runner.os }}-plumbline-plt-otp29-elixir1.20-
+      - name: Install dependencies
+        working-directory: jido_cluster
+        run: |
+          mix deps.get --check-locked
+          MIX_ENV=test mix deps.get --check-locked
+      - name: Compile
+        working-directory: jido_cluster
+        run: mix compile --warnings-as-errors
+      # Reads saved LLM review evidence only. Live reviews never run in CI.
+      - name: Assess with Plumbline
+        working-directory: jido_cluster
+        run: mix plumbline
+
   docker-acceptance:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -84,17 +139,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido
-          ref: release/v3
+          ref: ${{ env.JIDO_REF }}
           path: jido
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido_action
-          ref: release/v3
+          ref: ${{ env.JIDO_ACTION_REF }}
           path: jido_action
       - uses: actions/checkout@v4
         with:
           repository: agentjido/jido_signal
-          ref: release/v3
+          ref: ${{ env.JIDO_SIGNAL_REF }}
           path: jido_signal
       - uses: erlef/setup-beam@v1
         with:
