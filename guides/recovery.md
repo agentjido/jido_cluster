@@ -91,9 +91,11 @@ every selected host.
 
 A stable registry is required when either the Cluster journal or managed
 Agent persistence is durable. This also applies when `journal: :memory` is
-combined with `:agent_persistence`. A managed scope passes the registry and
-`:agent_persistence` to its core. For an attached scope, configure persistence
-and the same registry on the application-owned core instead. See the
+combined with `:agent_persistence`. A managed scope passes `:agent_persistence`
+to its core and declares the registry on its local host runtime. For an
+attached scope, configure persistence on the application-owned core and pass
+the same `registry:` to the Cluster instance. Other hosts pass it as
+`codec_registry:` to `Jido.Cluster.HostRuntime`. See the
 [adapter example](../examples/06_journal_recovery/06_04_adapter_choice/README.md)
 for complete setup with Bedrock and Mnesia.
 

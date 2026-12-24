@@ -92,7 +92,7 @@ defmodule JidoCluster.Test.DockerExec do
 
   defp frames(<<stream, 0, 0, 0, size::unsigned-big-32, rest::binary>>, stdout)
        when stream in [1, 2] and byte_size(rest) >= size do
-    <<data::binary-size(size), next::binary>> = rest
+    {data, next} = :erlang.split_binary(rest, size)
     frames(next, if(stream == 1, do: stdout <> data, else: stdout))
   end
 

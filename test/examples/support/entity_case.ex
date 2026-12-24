@@ -28,7 +28,7 @@ defmodule JidoCluster.Examples.Support.EntityCase do
       assert {:ok, _} =
                cluster_call(context.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+                 {Jido, name: jido, namespace: namespace, persistence: persistence}
                ])
     end
 
@@ -36,7 +36,7 @@ defmodule JidoCluster.Examples.Support.EntityCase do
       assert {:ok, _} =
                cluster_call(context.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Cluster.HostRuntime, jido: jido}
+                 {Cluster.HostRuntime, jido: jido, codec_registry: registry}
                ])
     end
 

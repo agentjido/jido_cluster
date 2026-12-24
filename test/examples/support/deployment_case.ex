@@ -21,14 +21,14 @@ defmodule JidoCluster.Examples.Support.DeploymentCase do
       assert {:ok, _} =
                cluster_call(c.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+                 {Jido, name: jido, namespace: namespace, persistence: persistence}
                ])
     end
 
     assert {:ok, _} =
              cluster_call(c.cluster, worker, DynamicSupervisor, :start_child, [
                JidoCluster.Test.Supervisor,
-               {Jido.Cluster.HostRuntime, jido: jido}
+               {Jido.Cluster.HostRuntime, jido: jido, codec_registry: registry}
              ])
 
     hosts = [%{node: worker, labels: ["compute"], capacity: 2, available: true}]

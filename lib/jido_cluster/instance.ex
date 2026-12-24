@@ -23,11 +23,7 @@ defmodule Jido.Cluster.Instance do
     core =
       if config.mode == :managed do
         [
-          {Jido,
-           name: config.jido,
-           namespace: config.namespace,
-           persistence: config.agent_persistence,
-           codec_registry: config.registry}
+          {Jido, name: config.jido, namespace: config.namespace, persistence: config.agent_persistence}
         ]
       else
         []
@@ -36,7 +32,10 @@ defmodule Jido.Cluster.Instance do
     children =
       core ++
         [
-          %{id: Jido.Cluster.HostRuntime, start: {Jido.Cluster.HostRuntime, :attach, [[jido: config.jido]]}},
+          %{
+            id: Jido.Cluster.HostRuntime,
+            start: {Jido.Cluster.HostRuntime, :attach, [[jido: config.jido, codec_registry: config.registry]]}
+          },
           {Registry, keys: :unique, name: name(config.name, Registry)},
           {DynamicSupervisor, strategy: :one_for_one, name: name(config.name, Deployments)},
           {Task.Supervisor, name: name(config.name, Operations)},

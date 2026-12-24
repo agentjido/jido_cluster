@@ -21,18 +21,14 @@ defmodule JidoCluster.Distributed.DataDefinedAgentTest do
       assert {:ok, _core} =
                cluster_call(cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido,
-                  name: jido,
-                  namespace: namespace,
-                  persistence: {Jido.Persistence.Mnesia, table: table},
-                  codec_registry: registry}
+                 {Jido, name: jido, namespace: namespace, persistence: {Jido.Persistence.Mnesia, table: table}}
                ])
     end
 
     assert {:ok, _runtime} =
              cluster_call(cluster, worker, DynamicSupervisor, :start_child, [
                JidoCluster.Test.Supervisor,
-               {Cluster.HostRuntime, jido: jido}
+               {Cluster.HostRuntime, jido: jido, codec_registry: registry}
              ])
 
     hosts = [%{node: worker, labels: ["compute"], capacity: 1, available: true}]

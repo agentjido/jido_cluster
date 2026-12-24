@@ -54,15 +54,14 @@ defmodule JidoCluster.Examples.Support.HostProviderCase do
                {Jido,
                 name: jido,
                 namespace: if(host == worker, do: opts[:worker_namespace] || namespace, else: namespace),
-                persistence: persistence,
-                codec_registry: registry}
+                persistence: persistence}
              )}
 
     provider = child(c, control, {HostProvider, []})
 
     host_configs =
       for {host, mode} <- Enum.zip(workers, [ownership | extra_modes]), into: %{} do
-        {options, borrowed} = provider_options(c, control, host, jido, namespace, provider, mode)
+        {options, borrowed} = provider_options(c, control, host, {jido, registry}, namespace, provider, mode)
         {host, %{ownership: mode, options: options, borrowed: borrowed}}
       end
 
@@ -100,10 +99,10 @@ defmodule JidoCluster.Examples.Support.HostProviderCase do
     })
   end
 
-  defp provider_options(_c, _control, worker, jido, _namespace, provider, :owned),
-    do: {[server: provider, host_runtime: {worker, [jido: jido]}], nil}
+  defp provider_options(_c, _control, worker, {jido, registry}, _namespace, provider, :owned),
+    do: {[server: provider, host_runtime: {worker, [jido: jido, codec_registry: registry]}], nil}
 
-  defp provider_options(c, control, worker, jido, namespace, provider, :borrowed) do
+  defp provider_options(c, control, worker, {jido, registry}, namespace, provider, :borrowed) do
     {:ok, step} =
       Step.new(%{
         namespace: namespace,
@@ -114,7 +113,7 @@ defmodule JidoCluster.Examples.Support.HostProviderCase do
       })
 
     {:ok, resource} = cluster_call(c.cluster, control, HostProvider, :acquire, [step, [server: provider]])
-    child(c, worker, {HostRuntime, jido: jido})
+    child(c, worker, {HostRuntime, jido: jido, codec_registry: registry})
     {[server: provider, borrowed_id: resource.id], resource}
   end
 

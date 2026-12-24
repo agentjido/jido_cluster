@@ -47,11 +47,7 @@ defmodule JidoCluster.Distributed.SharedDrainTest do
       assert {:ok, _} =
                cluster_call(cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido,
-                  name: jido,
-                  namespace: namespace,
-                  persistence: persistence,
-                  codec_registry: if(persistence, do: registry)}
+                 {Jido, name: jido, namespace: namespace, persistence: persistence}
                ])
     end
 
@@ -59,7 +55,7 @@ defmodule JidoCluster.Distributed.SharedDrainTest do
       assert {:ok, _} =
                cluster_call(cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Cluster.HostRuntime, jido: jido}
+                 {Cluster.HostRuntime, jido: jido, codec_registry: if(persistence, do: registry)}
                ])
     end
 

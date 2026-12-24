@@ -54,7 +54,7 @@ defmodule JidoCluster.Examples.Support.SystemLifecycleCase do
              child(
                c,
                host,
-               {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+               {Jido, name: jido, namespace: namespace, persistence: persistence}
              )}
 
     hosts = [
@@ -63,7 +63,7 @@ defmodule JidoCluster.Examples.Support.SystemLifecycleCase do
       %{node: independent, labels: ["independent"], capacity: 1, available: true, allocation: "independent"}
     ]
 
-    {guards, provider, provider_config, borrowed} = host_setup(c, jido, namespace, hosts, opts[:providers])
+    {guards, provider, provider_config, borrowed} = host_setup(c, {jido, registry}, namespace, hosts, opts[:providers])
 
     options = [journal: {JournalReplyLoss, server: faults}, registry: registry, pools: [workers: [hosts: hosts]]]
     options = if provider, do: Keyword.put(options, :host_providers, provider_config), else: options
@@ -102,17 +102,22 @@ defmodule JidoCluster.Examples.Support.SystemLifecycleCase do
     if provider, do: accept_providers(c), else: c
   end
 
-  defp host_setup(c, jido, _namespace, hosts, value) when value in [nil, false] do
+  defp host_setup(c, {jido, registry}, _namespace, hosts, value) when value in [nil, false] do
     guards =
       for host <- hosts,
           do:
             {host.node,
-             child(c, host.node, {Cluster.HostRuntime, jido: jido, allocations: %{host.allocation => host.capacity}})}
+             child(
+               c,
+               host.node,
+               {Cluster.HostRuntime,
+                jido: jido, allocations: %{host.allocation => host.capacity}, codec_registry: registry}
+             )}
 
     {guards, nil, %{}, nil}
   end
 
-  defp host_setup(c, jido, namespace, hosts, true) do
+  defp host_setup(c, {jido, registry}, namespace, hosts, true) do
     [control | _] = c.cluster.nodes
     provider = child(c, control, {HostProvider, []})
     independent = List.last(hosts)
@@ -127,12 +132,18 @@ defmodule JidoCluster.Examples.Support.SystemLifecycleCase do
       })
 
     {:ok, borrowed} = cluster_call(c.cluster, control, HostProvider, :acquire, [step, [server: provider]])
-    guard = child(c, independent.node, {Cluster.HostRuntime, jido: jido, allocations: %{"independent" => 1}})
+
+    guard =
+      child(
+        c,
+        independent.node,
+        {Cluster.HostRuntime, jido: jido, allocations: %{"independent" => 1}, codec_registry: registry}
+      )
 
     config =
       Map.new(hosts, fn host ->
         borrowed? = host.node == independent.node
-        runtime = {host.node, [jido: jido, allocations: %{host.allocation => host.capacity}]}
+        runtime = {host.node, [jido: jido, allocations: %{host.allocation => host.capacity}, codec_registry: registry]}
 
         options =
           if borrowed?,

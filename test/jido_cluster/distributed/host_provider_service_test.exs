@@ -131,7 +131,7 @@ defmodule JidoCluster.Distributed.HostProviderServiceTest do
 
   test "a compatible runtime without the acquired boot identity cannot open admission", c do
     f = start(c)
-    child(c, f.worker, {HostRuntime, jido: f.jido})
+    child(c, f.worker, {HostRuntime, jido: f.jido, codec_registry: f.host_registry})
     {:ok, operation} = f.api.(:acquire_host, [f.worker, [request_id: f.api.(:request_id, [])]])
     assert {:ok, %{phase: :uncertain, reason: {:incompatible, :provider_step}}} = f.api.(:await, [operation.id])
     assert {:ok, %{admission: :closed}} = f.api.(:host_status, [f.worker])
@@ -216,7 +216,7 @@ defmodule JidoCluster.Distributed.HostProviderServiceTest do
 
   test "borrowed capacity needs no boot stamp and survives release", c do
     f = start(c, nil, :borrowed)
-    guard = child(c, f.worker, {HostRuntime, jido: f.jido})
+    guard = child(c, f.worker, {HostRuntime, jido: f.jido, codec_registry: f.host_registry})
     path = ["record", "host_sessions", 0, "phase"]
 
     assert :ok =
@@ -387,11 +387,11 @@ defmodule JidoCluster.Distributed.HostProviderServiceTest do
                {Jido,
                 name: jido,
                 namespace: if(host == worker, do: worker_namespace || namespace, else: namespace),
-                persistence: persistence,
-                codec_registry: if(persistence, do: registry)}
+                persistence: persistence}
              )}
 
     provider = child(c, control, {HostProvider, []})
+    host_registry = if(persistence, do: registry)
 
     options = [
       jido: jido,
@@ -401,7 +401,8 @@ defmodule JidoCluster.Distributed.HostProviderServiceTest do
       host_providers: %{
         worker => [
           id: "fake-authority",
-          adapter: {HostProvider, server: provider, host_runtime: {worker, [jido: jido]}},
+          adapter:
+            {HostProvider, server: provider, host_runtime: {worker, [jido: jido, codec_registry: host_registry]}},
           ownership: ownership
         ]
       }
@@ -414,6 +415,7 @@ defmodule JidoCluster.Distributed.HostProviderServiceTest do
       control: control,
       worker: worker,
       jido: jido,
+      host_registry: host_registry,
       namespace: namespace,
       cores: cores,
       provider: provider,

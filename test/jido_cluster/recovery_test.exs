@@ -80,11 +80,7 @@ defmodule JidoCluster.RecoveryTest do
 
     core =
       start_supervised!(
-        {Jido,
-         name: jido,
-         namespace: c.options[:namespace],
-         persistence: c.options[:agent_persistence],
-         codec_registry: c.options[:registry]}
+        {Jido, name: jido, namespace: c.options[:namespace], persistence: c.options[:agent_persistence]}
       )
 
     options = c.options |> Keyword.drop([:namespace, :agent_persistence]) |> Keyword.put(:jido, jido)

@@ -253,10 +253,11 @@ defmodule JidoCluster.Distributed.FederationMovementTest do
              start(
                c,
                host,
-               {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+               {Jido, name: jido, namespace: namespace, persistence: persistence}
              )}
 
-    guards = for host <- workers, do: {host, start(c, host, {Cluster.HostRuntime, jido: jido})}
+    guards =
+      for host <- workers, do: {host, start(c, host, {Cluster.HostRuntime, jido: jido, codec_registry: registry})}
 
     hosts = for host <- workers, do: %{node: host, labels: ["compute"], capacity: 1, available: true}
 

@@ -77,8 +77,9 @@ the [managed](../examples/04_deployment/04_01_managed_instance/README.md) and
 for full peer setup and cleanup.
 
 If those cores use persistence, all cores that can run a data-defined Agent
-must use the same stable codec registry. Cluster checks this before it confirms
-the host. A host with the required code but a different codec ID map is not
+must use the same stable codec registry. Start each worker's
+`Jido.Cluster.HostRuntime` with that registry as `codec_registry:`. Cluster
+checks this before it confirms the host. A host with the required code but a different codec ID map is not
 compatible.
 
 ## Admit work and call an Agent

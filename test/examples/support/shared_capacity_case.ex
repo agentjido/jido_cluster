@@ -22,11 +22,7 @@ defmodule JidoCluster.Examples.Support.SharedCapacityCase do
       assert {:ok, _} =
                cluster_call(c.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido,
-                  name: jido,
-                  namespace: namespace,
-                  persistence: {Jido.Persistence.Mnesia, table: table},
-                  codec_registry: registry}
+                 {Jido, name: jido, namespace: namespace, persistence: {Jido.Persistence.Mnesia, table: table}}
                ])
     end
 
@@ -34,7 +30,7 @@ defmodule JidoCluster.Examples.Support.SharedCapacityCase do
       assert {:ok, _} =
                cluster_call(c.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido.Cluster.HostRuntime, jido: jido}
+                 {Jido.Cluster.HostRuntime, jido: jido, codec_registry: registry}
                ])
     end
 

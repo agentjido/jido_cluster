@@ -27,7 +27,7 @@ defmodule JidoCluster.Examples.Support.JournalRecoveryCase do
       assert {:ok, _} =
                cluster_call(c.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+                 {Jido, name: jido, namespace: namespace, persistence: persistence}
                ])
     end
 
@@ -35,7 +35,7 @@ defmodule JidoCluster.Examples.Support.JournalRecoveryCase do
       assert {:ok, _} =
                cluster_call(c.cluster, host, DynamicSupervisor, :start_child, [
                  JidoCluster.Test.Supervisor,
-                 {Cluster.HostRuntime, jido: jido}
+                 {Cluster.HostRuntime, jido: jido, codec_registry: registry}
                ])
     end
 

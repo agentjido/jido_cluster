@@ -23,6 +23,11 @@ defmodule Jido.Cluster.HostRuntime do
   startup. Probes can require this exact identity. The stamp cannot change for
   the same Core PID, including after a guard restart. Borrowed and static hosts
   can omit it. Prepared code and connected peers remain trusted.
+
+  A host whose core stores data-defined Agents supplies the stable
+  `codec_registry:` that its Cluster journal uses. Core does not record a codec
+  registry, so the host declares it here. Probes that require a registry reject
+  hosts that declared none or a different one.
   """
   use GenServer
   alias Jido.Cluster.HostProvider.Step
@@ -130,6 +135,7 @@ defmodule Jido.Cluster.HostRuntime do
         release: Keyword.get(opts, :release, release()),
         persistence_identity: Keyword.get(opts, :persistence_identity, persistence(jido)),
         provider_step: Keyword.get(opts, :provider_step),
+        codec_registry: nil,
         services: [:core]
       }
 
@@ -149,6 +155,8 @@ defmodule Jido.Cluster.HostRuntime do
         }
 
       with :ok <- validate_provider_step(identity.provider_step),
+           {:ok, codec_registry} <- host_registry(Keyword.get(opts, :codec_registry)),
+           state = put_in(state.identity.codec_registry, codec_registry),
            {:ok, allocations} <- allocations(opts, state),
            {:ok, allocations} <- restore(jido, core_pid, allocations, identity.provider_step) do
         {:ok, state |> Map.drop(@guard_fields) |> Map.put(:allocations, allocations) |> retain()}
@@ -492,7 +500,7 @@ defmodule Jido.Cluster.HostRuntime do
 
     services = Keyword.get(expected, :services, []) -- state.identity.services
     definition_registry = validate_definition_registry(Keyword.get(expected, :definition_registry))
-    codec_registry = validate_codec_registry(state.jido, Keyword.get(expected, :codec_registry))
+    codec_registry = validate_codec_registry(state.identity.codec_registry, Keyword.get(expected, :codec_registry))
 
     cond do
       mismatch -> {:error, {:incompatible, mismatch}}
@@ -516,13 +524,18 @@ defmodule Jido.Cluster.HostRuntime do
     end
   end
 
-  defp validate_codec_registry(_jido, nil), do: :ok
+  defp validate_codec_registry(_host, nil), do: :ok
+  defp validate_codec_registry(%CodecRegistry{} = host, %CodecRegistry{} = host), do: :ok
+  defp validate_codec_registry(_host, _expected), do: :error
 
-  defp validate_codec_registry(jido, %CodecRegistry{} = expected) do
-    if Jido.instance_codec_registry(jido) == expected, do: :ok, else: :error
+  defp host_registry(nil), do: {:ok, nil}
+
+  defp host_registry(registry) do
+    case CodecRegistry.new(registry) do
+      {:ok, registry} -> {:ok, registry}
+      {:error, _reason} -> {:error, :invalid_codec_registry}
+    end
   end
-
-  defp validate_codec_registry(_jido, _expected), do: :error
 
   defp release,
     do: %{

@@ -31,7 +31,7 @@ defmodule Jido.Cluster.Instance.Hosts do
   def expected(config, topology) do
     with {:ok, local} <- HostRuntime.probe(HostRuntime.name(config.jido), []),
          {:ok, _document, definition_registry} <- Codec.encode(topology.definition),
-         {:ok, codec_registry} <- codec_registry(config.jido, local.persistence_identity, topology.definition.agents) do
+         {:ok, codec_registry} <- codec_registry(local, topology.definition.agents) do
       {:ok,
        [
          namespace: config.namespace,
@@ -51,11 +51,11 @@ defmodule Jido.Cluster.Instance.Hosts do
     end
   end
 
-  defp codec_registry(_jido, :none, _agents), do: {:ok, nil}
+  defp codec_registry(%{persistence_identity: :none}, _agents), do: {:ok, nil}
 
-  defp codec_registry(jido, _persistence, agents) do
+  defp codec_registry(local, agents) do
     if Enum.any?(agents, &match?(%{definition: %Jido.Agent{}}, &1)) do
-      case Jido.instance_codec_registry(jido) do
+      case local.codec_registry do
         %Jido.Codec.Registry{} = registry -> {:ok, registry}
         nil -> {:error, {:invalid_core_codec_registry, :required}}
       end

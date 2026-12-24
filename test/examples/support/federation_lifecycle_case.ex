@@ -41,10 +41,11 @@ defmodule JidoCluster.Examples.Support.FederationLifecycleCase do
              child(
                c,
                host,
-               {Jido, name: jido, namespace: namespace, persistence: persistence, codec_registry: registry}
+               {Jido, name: jido, namespace: namespace, persistence: persistence}
              )}
 
-    guards = for host <- workers, do: {host, child(c, host, {Cluster.HostRuntime, jido: jido})}
+    guards =
+      for host <- workers, do: {host, child(c, host, {Cluster.HostRuntime, jido: jido, codec_registry: registry})}
 
     hosts = for host <- workers, do: %{node: host, labels: ["compute"], capacity: 2, available: true}
     options = [jido: jido, journal: journal, registry: registry, pools: [workers: [hosts: hosts]]]

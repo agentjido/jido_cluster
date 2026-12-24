@@ -1,5 +1,7 @@
 defmodule JidoCluster.InstanceTest do
   use ExUnit.Case, async: false
+  alias Jido.Cluster.HostRuntime
+  alias Jido.Codec.Registry
 
   defmodule Managed do
     use Jido.Cluster, otp_app: :jido_cluster, namespace: "instance-contract"
@@ -40,11 +42,17 @@ defmodule JidoCluster.InstanceTest do
     refute Process.alive?(core)
   end
 
-  test "managed core receives the Cluster codec registry" do
+  test "managed host declares the Cluster codec registry" do
     registry = %{"agents/core" => {:agent, Jido.Agent}}
     start_supervised!({Managed, journal: :memory, registry: registry})
     assert {:ok, config} = Jido.Cluster.config(Managed)
-    assert Jido.instance_codec_registry(config.jido) == Jido.Codec.Registry.new!(registry)
+    host = HostRuntime.name(config.jido)
+    assert {:ok, %{codec_registry: declared}} = HostRuntime.probe(host, [])
+    assert declared == Registry.new!(registry)
+    assert {:ok, _} = HostRuntime.probe(host, codec_registry: declared)
+
+    other = Registry.new!(%{"agents/other" => {:agent, Jido.Agent}})
+    assert {:error, {:incompatible, :codec_registry}} = HostRuntime.probe(host, codec_registry: other)
   end
 
   test "durable Agent persistence requires a stable codec registry" do
