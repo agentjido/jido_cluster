@@ -30,6 +30,9 @@ defmodule JidoCluster.DeploymentTest do
       assert {:error, :invalid_request_id} = result
     end
 
+    assert {:error, :unknown_host} =
+             Cluster.drain(Service, :"unknown@127.0.0.1", request_id: Cluster.request_id(Service))
+
     assert Controller.whereis(c.config.jido, "workload") == nil
     assert Cluster.claims(Service) == []
   end

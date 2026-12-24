@@ -37,6 +37,9 @@ defmodule JidoCluster.Federation.EnvelopeTest do
         ] do
       assert {:error, _} = Envelope.validate(changed, @scope, ["order.changed"], limits)
     end
+
+    assert {:error, :invalid_envelope} = Envelope.validate(Map.from_struct(envelope), @scope, ["order.changed"], limits)
+    assert {:error, :invalid_signal} = Envelope.new(@scope, "generation", Map.from_struct(signal()), limits)
   end
 
   test "runtime payload values and oversized encoded envelopes are rejected before admission" do

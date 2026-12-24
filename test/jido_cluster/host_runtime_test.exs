@@ -51,6 +51,9 @@ defmodule JidoCluster.HostRuntimeTest do
     Process.flag(:trap_exit, previous)
     assert {:error, :invalid_codec_registry} = invalid
 
+    assert {:error, :invalid_codec_registry} =
+             HostRuntime.attach(jido: jido, codec_registry: %{"agents/core" => :not_an_entry})
+
     entries = %{"agents/core" => {:agent, Jido.Agent}}
     host = start_supervised!({HostRuntime, jido: jido, codec_registry: entries}, id: :registry_host)
     assert {:ok, %{codec_registry: declared}} = HostRuntime.probe(host, codec_registry: Registry.new!(entries))
@@ -66,6 +69,16 @@ defmodule JidoCluster.HostRuntimeTest do
     Process.flag(:trap_exit, previous)
 
     assert {:error, :invalid_allocations} = result
+  end
+
+  test "a host refuses a malformed provider step" do
+    jido = __MODULE__.StepCore
+    start_supervised!({Jido, name: jido, namespace: "step-contract"})
+    previous = Process.flag(:trap_exit, true)
+    result = HostRuntime.start_link(jido: jido, provider_step: %{"host" => "not-a-step"})
+    Process.flag(:trap_exit, previous)
+
+    assert {:error, :invalid_provider_step} = result
   end
 
   test "restart changes incarnation and stale registration is rejected", %{host: host, jido: jido} do

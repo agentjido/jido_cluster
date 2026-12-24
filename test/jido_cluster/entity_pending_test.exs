@@ -12,6 +12,45 @@ defmodule JidoCluster.EntityPendingTest do
     use Jido.Cluster, otp_app: :jido_cluster, namespace: "entity-pending"
   end
 
+  defmodule UnavailableStore do
+    @moduledoc false
+    @behaviour Jido.Persistence.Adapter
+
+    @impl true
+    def validate_options(_opts), do: :ok
+
+    @impl true
+    def get(_key, _opts), do: {:error, :unavailable}
+
+    @impl true
+    def compare_and_swap(_key, _expected, _value, _opts), do: {:error, :unavailable}
+  end
+
+  test "an activation that cannot restore state stays uncertain and never receives the Signal" do
+    hosts = [%{node: node(), labels: [], capacity: 1, available: true}]
+    {:ok, workload} = Entity.new(definition_id: "devices/v1", keyspace: "devices", agent: Counter)
+    identity = {"devices", "unrestored"}
+    {:ok, topology} = Entity.topology(workload, identity)
+
+    start_supervised!(
+      {Service,
+       journal: :memory,
+       agent_persistence: {UnavailableStore, []},
+       registry: CodecRegistry.for_topology(topology),
+       pools: [workers: [hosts: hosts]]}
+    )
+
+    assert {:error, :uncertain} = Entity.call(Service, workload, identity, Counter.increment_signal!())
+    assert {:ok, %{operation: %{phase: :uncertain} = operation}} = Entity.ensure(Service, workload, identity)
+
+    # A repeated call reuses the uncertain activation instead of starting another.
+    assert {:error, :uncertain} = Entity.call(Service, workload, identity, Counter.increment_signal!())
+    assert {:ok, %{operation: %{id: same}}} = Entity.ensure(Service, workload, identity)
+    assert same == operation.id
+    assert [%{state: :uncertain, operation_id: ^same}] = Cluster.claims(Service)
+    assert Jido.agent_count(Service.Core) == 0
+  end
+
   test "pending activation does not cause a second start or a Signal replay" do
     table = :entity_pending_fixture
     assert {:atomic, :ok} = :mnesia.create_table(table, attributes: [:key, :value], ram_copies: [node()])

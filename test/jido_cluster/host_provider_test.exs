@@ -47,6 +47,7 @@ defmodule JidoCluster.HostProviderTest do
     observation = HostProvider.inspect(c.step, c.opts)
     assert observation == {:ok, :absent}
     assert :released = Release.decide(session, observation, settled())
+    assert {:keep, :invalid_session} = Release.decide(%{session | step: nil}, observation, settled())
   end
 
   test "unknown acquisition absence stays unresolved and discovery requires adoption", c do

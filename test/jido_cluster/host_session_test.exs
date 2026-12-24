@@ -53,6 +53,9 @@ defmodule JidoCluster.HostSessionTest do
       assert {:error, :invalid_host_session} = HostSession.to_record(invalid)
     end
 
+    assert {:error, :invalid_host_session} = HostSession.validate(Map.from_struct(session))
+    assert {:error, :invalid_host_session} = HostSession.from_record(session)
+
     assert :ok = HostProvider.release(resource, server: c.provider)
   end
 
