@@ -26,8 +26,10 @@ IDs across restarts.
 
 ## Requests and failure
 
-Use request tokens for deployment operations. Route business Signals through
-core Refs. A timeout is an unknown result, not permission to replay a Signal.
+Pass `request_id: Jido.Cluster.request_id(instance)` to every deployment and
+host mutation; a missing token returns `{:error, :invalid_request_id}`. Route
+business Signals through core Refs. A timeout is an unknown result, not
+permission to replay a Signal.
 An unreachable host is not proof of death. Reconcile saved intent before
 replacing an uncertain activation.
 

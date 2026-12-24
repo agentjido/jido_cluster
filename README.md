@@ -44,22 +44,38 @@ defmodule MyApp.Cluster do
   use Jido.Cluster, otp_app: :my_app
 end
 
+hosts = [%{node: node(), labels: ["compute"], capacity: 2, available: true}]
+
 children = [
-  {MyApp.Cluster, namespace: "my-app", journal: :memory, pools: []}
+  {MyApp.Cluster, namespace: "my-app", journal: :memory, pools: [workers: [hosts: hosts]]}
 ]
 ```
 
-This starts a named scope and its local core Jido instance. Add configured
-hosts before deploying work. Use `jido: MyApp.Core` to attach to a core that
-your application already owns. Memory storage is for local use; configure
-durable storage before relying on restart recovery.
+This starts a named scope and its local core Jido instance with one host.
+Use `jido: MyApp.Core` to attach to a core that your application already owns.
+Memory storage is for local use; configure durable storage before relying on
+restart recovery.
+
+Every `Jido.Cluster` function takes the instance module. Mutations need a
+request token from `request_id/1`. This deploys a Topology whose root Agent
+key is `:worker` and calls it once:
+
+```elixir
+topology = MyApp.Workers.new!(id: "workers")
+token = Jido.Cluster.request_id(MyApp.Cluster)
+{:ok, operation} = Jido.Cluster.deploy(MyApp.Cluster, topology, request_id: token)
+{:ok, %{phase: :completed}} = Jido.Cluster.await(MyApp.Cluster, operation.id)
+{:ok, ref} = Jido.Cluster.ref(MyApp.Cluster, "workers", :worker)
+Jido.Cluster.call(MyApp.Cluster, ref, signal)
+```
 
 ## Named deployment and entity scopes
 
 `use Jido.Cluster` defines a named scope. The scope admits declared Topologies
 and [entity workloads](examples/10_entities/README.md) against the same host
-claims and journal. An entity key maps to one versioned core Topology ID and
-Ref. `Jido.Cluster.Entity.ensure/3` admits its first activation; `lookup/3`
+claims and journal. Build a workload with `Jido.Cluster.Entity.new/1`. An
+entity key maps to one versioned core Topology ID and Ref.
+`Jido.Cluster.Entity.ensure/3` admits its first activation; `lookup/3`
 does not start one. `call/5` waits for readiness and sends the Signal once.
 The scope supports up to eight running entity identities and retains stopped
 IDs in the journal.

@@ -24,6 +24,13 @@ defmodule Jido.Cluster do
 
   This foundation does not provide disconnected island leases or live replicas.
 
+  Every facade function takes `instance`, the module that calls
+  `use Jido.Cluster`. Mutations (`deploy/3`, `stop/3`, `drain/3`,
+  `enable_host/3`, `acquire_host/3`, and `release_host/3`) require
+  `request_id: request_id(instance)` in `opts` and return
+  `{:error, :invalid_request_id}` without it. Submitting the same token again
+  returns the original operation.
+
   Request retention is bounded to 64 accepted bindings per epoch, including
   unresolved requests. A full epoch expires only when all its operations have
   completed or failed. `request_id/1` then advances the epoch; older tokens return
@@ -122,7 +129,7 @@ defmodule Jido.Cluster do
   @spec request_id(atom()) :: map() | {:error, atom() | tuple()}
   def request_id(instance), do: Service.call(instance, :request_id)
 
-  @doc "Accepts one idempotent deployment request. Completion is separate from acceptance."
+  @doc "Accepts one deployment request, idempotent per `request_id:` token. Completion is separate from acceptance."
   @spec deploy(atom(), Jido.Topology.Instance.t(), keyword()) :: {:ok, map()} | {:error, term()}
   def deploy(instance, topology, opts),
     do: Service.call(instance, {:submit, :deploy, topology, Keyword.get(opts, :request_id)})
@@ -136,7 +143,7 @@ defmodule Jido.Cluster do
   @spec operation(atom(), String.t()) :: {:ok, map()} | {:error, term()}
   def operation(instance, id), do: Service.call(instance, {:operation, id})
 
-  @doc "Waits for an operation. A timeout does not cancel or replay work."
+  @doc "Waits up to `timeout` milliseconds (a non-negative integer) for an operation. A timeout does not cancel or replay work."
   @spec await(atom(), String.t(), non_neg_integer()) :: {:ok, map()} | {:error, term()}
   def await(instance, id, timeout \\ 5_000) when is_integer(timeout) and timeout >= 0,
     do: Service.call(instance, {:await, id, timeout}, timeout + 1_000)
@@ -177,5 +184,5 @@ defmodule Jido.Cluster do
 
   @doc "Returns the visible BEAM nodes, including this node."
   @spec connected_nodes() :: [node()]
-  def connected_nodes, do: [node() | Node.list()] |> Enum.uniq() |> Enum.sort()
+  def connected_nodes, do: Enum.sort([node() | Node.list()])
 end
