@@ -288,8 +288,12 @@ defmodule JidoCluster.Examples.Support.HostProviderScenario do
     for {host, other} <- [{c.control, c.worker}, {c.worker, c.control}],
         do: assert(cluster_call(c.cluster, host, Node, :set_cookie, [other, cookie]))
 
-    assert cluster_call(c.cluster, c.control, Node, :connect, [c.worker])
-    eventually(fn -> c.worker in cluster_call(c.cluster, c.control, Node, :list, []) end)
+    # The forced disconnect can still be closing, so the first connect may fail.
+    eventually(fn ->
+      cluster_call(c.cluster, c.control, Node, :connect, [c.worker]) and
+        c.worker in cluster_call(c.cluster, c.control, Node, :list, [])
+    end)
+
     if Map.has_key?(c, :docker), do: rejoin_table(c)
   end
 
