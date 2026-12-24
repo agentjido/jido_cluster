@@ -10,6 +10,8 @@ defmodule JidoCluster.MixProject do
       version: @version,
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
+      # :cover is an OTP tools module loaded only by `mix test --cover`.
+      xref: [exclude: [:cover]],
       test_ignore_filters: [
         "test/fixtures/docker_host/mix.exs",
         "test/jido_cluster/distributed/docker_acceptance.exs",

@@ -17,7 +17,18 @@ defmodule JidoClusterDockerHost.MixProject do
   defp deps do
     root = System.get_env("JIDO_SDK_ROOT", Path.expand("../../../..", __DIR__))
 
-    for package <- [:jido_cluster, :jido, :jido_signal, :jido_action],
-        do: {package, path: Path.join(root, Atom.to_string(package)), override: true}
+    local =
+      for package <- [:jido_cluster, :jido, :jido_signal, :jido_action],
+          do: {package, path: Path.join(root, Atom.to_string(package)), override: true}
+
+    # Overrides do not pass through path dependencies. Keep this pin equal to jido_cluster's.
+    [
+      {:zoi,
+       git: "https://github.com/mikehostetler/zoi.git",
+       ref: "ad24cc0644edb60d546c90a73a798856f0528820",
+       depth: 1,
+       override: true}
+      | local
+    ]
   end
 end
