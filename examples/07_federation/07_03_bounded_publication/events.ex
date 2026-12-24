@@ -28,6 +28,8 @@ defmodule Jido.Cluster.Examples.BoundedPublication.Recorder do
     end
   end
 
+  @doc "Builds the `record` command Signal for this example."
+  @spec record_signal!(term()) :: Jido.Signal.t()
   def record_signal!(value) do
     {:ok, signal} = record_signal(%{value: value})
     signal

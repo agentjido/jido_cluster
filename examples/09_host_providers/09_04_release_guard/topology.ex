@@ -16,6 +16,8 @@ defmodule Jido.Cluster.Examples.ReleaseGuard.Recorder do
     end
   end
 
+  @doc "Builds the `record` command Signal for this example."
+  @spec record_signal! :: Jido.Signal.t()
   def record_signal! do
     {:ok, signal} = record_signal(%{})
     signal

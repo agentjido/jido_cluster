@@ -19,6 +19,8 @@ defmodule Jido.Cluster.Examples.Entities.Device do
     end
   end
 
+  @doc "Builds the `record` command Signal for this example."
+  @spec record_signal!(term()) :: Jido.Signal.t()
   def record_signal!(event_id) do
     {:ok, signal} = record_signal(%{event_id: event_id})
     signal

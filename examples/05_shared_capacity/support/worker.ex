@@ -16,6 +16,8 @@ defmodule Jido.Cluster.Examples.SharedCapacity.Worker do
     end
   end
 
+  @doc "Builds the `work` command Signal for this example."
+  @spec work_signal! :: Jido.Signal.t()
   def work_signal! do
     {:ok, signal} = work_signal(%{})
     signal
