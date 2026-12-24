@@ -65,6 +65,8 @@ defmodule JidoCluster.Test.Bedrock do
         GenServer.stop(placeholder, :shutdown, 10_000)
       catch
         :exit, {:noproc, {GenServer, :stop, _}} -> :ok
+        # A concurrent retirement can end the process with :shutdown during sys:terminate.
+        :exit, {:shutdown, {:sys, :terminate, _}} -> :ok
       end
 
       assert_receive {:DOWN, ^monitor, :process, ^placeholder, _}, 10_000
