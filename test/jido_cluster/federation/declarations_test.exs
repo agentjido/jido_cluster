@@ -119,6 +119,17 @@ defmodule JidoCluster.Federation.DeclarationsTest do
              })
   end
 
+  test "a definition without metadata, a malformed channel, or a non-text namespace is rejected" do
+    agents = [%{key: "agent-1"}]
+    read = fn value -> Declarations.read(%{agents: agents, metadata: %{"jido.cluster.federation" => value}}) end
+    binding = %{"agent" => "agent-1", "channel" => "events", "required" => true}
+
+    assert {:error, _} = Declarations.read(%{agents: agents})
+    assert {:error, _} = read.(%{"version" => 1, "channels" => ["events"], "bindings" => []})
+    assert {:error, _} = read.(%{"version" => 1, "channels" => [], "bindings" => [binding]})
+    assert {:error, _} = Declarations.resolve(Channels.new!(id: "namespace"), :north)
+  end
+
   test "static channel admission is pure and movement remains closed" do
     instance = Channels.new!(id: "static")
     hosts = [%{node: node(), labels: ["compute"], capacity: 1, available: true}]

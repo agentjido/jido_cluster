@@ -31,6 +31,19 @@ defmodule JidoCluster.DockerProviderTest do
     assert DockerAPI.requests(c.server) == []
   end
 
+  test "configuration that is not portable or not a keyword list is rejected locally", c do
+    for options <- [
+          :not_a_list,
+          Keyword.put(c.options, :endpoint, :docker),
+          Keyword.put(c.options, :container, %{"Image" => "x", "Cmd" => [<<255>>]}),
+          Keyword.put(c.options, :container, %{"Image" => "x", "Cmd" => [self()]})
+        ] do
+      assert {:error, :invalid_docker_options} = Docker.validate_options(options)
+    end
+
+    assert DockerAPI.requests(c.server) == []
+  end
+
   test "discovery rejects an invalid text scope before contacting the engine", c do
     for scope <- [{"", "test"}, {"docker", ""}, {<<255>>, "test"}, {"docker", <<255>>}] do
       assert {:error, :invalid_discovery_scope} = Docker.discover(scope, 1, c.options)

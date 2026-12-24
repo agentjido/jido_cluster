@@ -1,6 +1,7 @@
 defmodule JidoCluster.DeploymentTest do
   use ExUnit.Case, async: false
   alias Jido.Cluster
+  alias Jido.Cluster.Deployment.Operation
   alias Jido.Cluster.HostRuntime
   alias Jido.Topology.Controller
   alias JidoCluster.Test.WorkerTopology, as: RequirementScheduling
@@ -14,6 +15,15 @@ defmodule JidoCluster.DeploymentTest do
     start_supervised!({Service, journal: :memory, pools: [workers: [hosts: hosts]]})
     {:ok, config} = Cluster.config(Service)
     %{config: config, topology: RequirementScheduling.new!(id: "workload")}
+  end
+
+  test "absent or changed controllers are reported without starting core work", c do
+    supervisor = start_supervised!(DynamicSupervisor)
+    assert :ok = Operation.stop_controller(c.config.jido, "absent", 100, supervisor)
+
+    state = %{guard: nil, jido: c.config.jido, instance: c.topology}
+    assert {:error, :binding_target_changed} = Operation.repair_bindings(state, %{"worker" => node()})
+    assert Controller.whereis(c.config.jido, "workload") == nil
   end
 
   test "plan starts nothing; deploy returns a stable operation and routes a core Ref", c do

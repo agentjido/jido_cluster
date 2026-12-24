@@ -115,6 +115,39 @@ defmodule JidoCluster.JournalTest do
     end
   end
 
+  test "invalid scopes and record shapes are named before storage", c do
+    assert {:error, :invalid_scope} = Journal.open(c.adapter, {"journal-test", :scope})
+    assert {:error, :invalid_journal_configuration} = Journal.open(c.adapter, {"", "scope"})
+
+    deep = Enum.reduce(1..40, "leaf", fn _, inner -> [inner] end)
+    wide = List.duplicate(1, Journal.limits().nodes)
+
+    for {record, reason} <- [
+          {%{"deep" => deep}, :depth_limit},
+          {%{"wide" => wide}, :node_limit},
+          {%{"improper" => [1 | 2]}, :improper_list}
+        ] do
+      assert {:error, {:invalid_record, ^reason}, _} = Journal.commit(c.journal, record)
+    end
+
+    assert JournalAdapter.writes(c.server) == []
+  end
+
+  test "a stored header with extra fields or a non-object record is rejected on read", c do
+    {:ok, saved} = Journal.commit(c.journal, %{})
+    document = Jason.decode!(saved.expected)
+
+    for {changed, reason} <- [
+          {Map.put(document, "extra", true), :invalid_fields},
+          {Map.put(document, "record", [1]), {:invalid_record, :expected_object}}
+        ] do
+      bytes = Jason.encode!(changed)
+      assert :ok = JournalAdapter.compare_and_swap(saved.key, saved.expected, bytes, server: c.server)
+      assert {:error, {:invalid_journal_record, ^reason}} = Journal.open(c.adapter, {"journal-test", "scope"})
+      :ok = JournalAdapter.compare_and_swap(saved.key, bytes, saved.expected, server: c.server)
+    end
+  end
+
   test "a known committed revision cannot move backward or change identity", c do
     {:ok, first} = Journal.commit(c.journal, %{"n" => 1})
     {:ok, second} = Journal.commit(first, %{"n" => 2})

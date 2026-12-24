@@ -20,6 +20,20 @@ defmodule JidoCluster.AdmissionTest do
 
     assert {:error, :conflicting_host_budget} =
              Admission.new({"ledger", "scope"}, [Map.put(host(:a, 1), :allocation, <<255>>)])
+
+    assert {:error, :conflicting_host_budget} = Admission.new({"ledger", "scope"}, [host(:a, 1), :not_a_host])
+    assert {:error, :invalid_inventory} = Admission.new({"ledger", "scope"}, %{a: host(:a, 1)})
+  end
+
+  test "claims stay reserved until cleanup is confirmed" do
+    {:ok, ledger} = Admission.new({"ledger", "scope"}, [host(:a, 1)])
+    {:ok, ledger} = Admission.reserve(ledger, "work", %{ref("agent") => :a}, "operation")
+
+    for evidence <- [:uncertain, nil] do
+      assert {:error, :unconfirmed_cleanup} = Admission.retire(ledger, "work", %{ref("agent") => :a}, evidence)
+    end
+
+    assert [_claim] = Admission.claims(ledger)
   end
 
   test "complete reservation rejects demand without changing the ledger" do

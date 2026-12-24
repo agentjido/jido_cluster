@@ -143,6 +143,25 @@ defmodule JidoCluster.JournalSnapshotTest do
     assert {:error, _} = Snapshot.decode(document, changed_config, c.registry)
   end
 
+  test "each malformed deployment or request field names its own reason", c do
+    {:ok, document} = Snapshot.encode(c.state, c.registry)
+    deployment = ["deployments", Access.at(0)]
+
+    for {path, value, reason} <- [
+          {deployment ++ ["operation"], 7, :invalid_string},
+          {deployment ++ ["selected"], "worker", :invalid_placement},
+          {deployment ++ ["recovery_hosts"], ["source"], :invalid_recovery_hosts},
+          {deployment ++ ["federation_transition"], "moving", :invalid_binding_transition},
+          {["requests", Access.at(0), "fingerprint"], "not-hex", :invalid_fingerprint}
+        ] do
+      changed = put_in(document, path, value)
+      assert {:error, {:invalid_snapshot, ^reason}} = Snapshot.decode(changed, c.config, c.registry)
+    end
+
+    changed = put_in(document, deployment ++ ["definition"], %{})
+    assert {:error, {:invalid_snapshot, {:definition, _}}} = Snapshot.decode(changed, c.config, c.registry)
+  end
+
   test "admission bytes leave space for bounded observations", c do
     large = Map.new(1..4, fn index -> {"large_#{index}", String.duplicate("a", 1_000_000)} end)
     topology = c.state.deployments["worker-set"].instance

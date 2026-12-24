@@ -40,6 +40,34 @@ defmodule JidoCluster.EntityTest do
     assert {:error, :invalid_entity_id} = Identity.parse(integer_id <> "x")
   end
 
+  test "malformed workload parts and IDs are named without creating atoms", c do
+    assert {:error, :invalid_definition_id} = Identity.id("", "devices", {"devices", 1})
+    assert {:error, :invalid_definition_id} = Identity.id(<<255>>, "devices", {"devices", 1})
+    assert {:error, :invalid_keyspace} = Identity.id("devices/v1", :devices, {"devices", 1})
+    assert {:error, :invalid_keyspace} = Identity.id("devices/v1", <<255>>, {"devices", 1})
+    assert {:error, :invalid_identity} = Identity.id("devices/v1", "devices", {"devices", self()})
+    assert {:error, :invalid_entity_id} = Identity.parse(:"entity:v1:x")
+    assert {:error, :invalid_entity_id} = Identity.parse("entity:v1:!!")
+    assert {:ok, id} = Identity.id("devices/v1", nil, "unscoped")
+    assert {:ok, %{keyspace: nil, identity: "unscoped"}} = Identity.parse(id)
+
+    assert {:error, :invalid_entity_workload} = Entity.new(%{definition_id: "devices/v1", agent: Counter})
+
+    assert {:error, :invalid_entity_call} =
+             Entity.call(
+               Service,
+               c.workload,
+               {"devices", 1},
+               Jido.Signal.new!("devices.ping", %{}, source: "/devices"),
+               0
+             )
+
+    {:ok, topology} = Entity.topology(c.workload, {"devices", 1})
+    assert Entity.topology?(topology)
+    refute Entity.topology?(RequirementScheduling.new!(id: "not-an-entity"))
+    refute Entity.topology?(%{definition: nil})
+  end
+
   test "workloads reject the removed checkpoint import mode" do
     assert {:error, :invalid_entity_workload} =
              Entity.new(definition_id: "devices/v1", agent: Counter, identity_mode: :require_imported)

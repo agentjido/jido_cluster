@@ -119,6 +119,11 @@ defmodule JidoCluster.HostSessionTest do
     assert {:error, :host_provider_requires_journal} = Config.new(%{node() => c.provider_opts}, [host], :memory)
     assert {:error, :invalid_host_providers} = Config.new(%{unknown: c.provider_opts}, [host], c.journal)
     assert {:error, :invalid_host_providers} = Config.new(%{node() => [id: "missing-adapter"]}, [host], c.journal)
+    assert {:error, :invalid_host_providers} = Config.new([{node(), c.provider_opts}], [host], c.journal)
+    assert {:error, :invalid_host_providers} = Config.new(%{node() => %{id: "map-options"}}, [host], c.journal)
+
+    unloaded = Keyword.put(c.provider_opts, :adapter, {JidoCluster.Test.MissingProvider, []})
+    assert {:error, :invalid_host_providers} = Config.new(%{node() => unloaded}, [host], c.journal)
     assert HostProvider.calls(c.provider) == []
   end
 

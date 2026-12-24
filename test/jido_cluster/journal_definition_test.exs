@@ -52,6 +52,60 @@ defmodule JidoCluster.JournalDefinitionTest do
     end
   end
 
+  test "every portable input shape survives a JSON round trip" do
+    base = RequirementScheduling.new!(id: "shapes")
+    schema = Zoi.object(%{tenant: Zoi.any()})
+    {:ok, definition} = Jido.Topology.new(%{base.definition | schema: schema})
+    deadline = ~D[2026-12-24]
+    tenant = %{name: "north", window: {1, [true, nil, 2.5]}, raw: <<255, 0>>, at: deadline}
+    {:ok, topology} = Jido.Topology.instantiate(definition, id: "shapes", input: %{tenant: tenant})
+
+    registry =
+      Registry.new!(%{
+        "schemas/shapes/v1" => {:schema, schema},
+        "agents/worker/v1" => {:agent, Worker},
+        "atoms/node" => {:atom, :node},
+        "atoms/tenant" => {:atom, :tenant},
+        "atoms/name" => {:atom, :name},
+        "atoms/window" => {:atom, :window},
+        "atoms/raw" => {:atom, :raw},
+        "atoms/at" => {:atom, :at},
+        "values/deadline" => {:value, deadline}
+      })
+
+    assert {:ok, document} = Definition.encode(topology, registry)
+    [[_tenant_key, %{"entries" => entries}]] = document["input"]["entries"]
+    encoded = Map.new(entries, fn [%{"id" => key}, value] -> {key, value} end)
+    assert encoded["atoms/raw"] == %{"type" => "binary", "bytes" => Base.encode64(<<255, 0>>)}
+    assert encoded["atoms/at"] == %{"type" => "value", "id" => "values/deadline"}
+
+    assert encoded["atoms/window"] == %{
+             "type" => "tuple",
+             "items" => [1, %{"type" => "list", "items" => [true, nil, 2.5]}]
+           }
+
+    stored = document |> Jason.encode!() |> Jason.decode!()
+    assert {:ok, restored} = Definition.decode(stored, registry)
+    assert restored.input == %{tenant: tenant}
+  end
+
+  test "records outside the stored shape are rejected before decoding", c do
+    {:ok, document} = Definition.encode(c.topology, c.registry)
+    assert {:error, :invalid_definition_record} = Definition.decode(Map.put(document, "extra", 1), c.registry)
+    assert {:error, :invalid_definition_record} = Definition.decode(%{document | "id" => 7}, c.registry)
+
+    nested = Enum.reduce(1..40, "leaf", fn _, inner -> %{"type" => "list", "items" => [inner]} end)
+    assert {:error, :input_depth_limit} = Definition.decode(%{document | "input" => nested}, c.registry)
+
+    for {input, reason} <- [
+          {%{"type" => "binary", "bytes" => "not base64!"}, :invalid_input_binary},
+          {%{"type" => "map", "entries" => [["only-key"]]}, :invalid_input_pair},
+          {%{"type" => "map", "entries" => [[%{"type" => "set"}, 1]]}, :non_portable_input}
+        ] do
+      assert {:error, ^reason} = Definition.decode(%{document | "input" => input}, c.registry)
+    end
+  end
+
   test "malformed tagged input returns an error instead of raising", c do
     {:ok, document} = Definition.encode(c.topology, c.registry)
 

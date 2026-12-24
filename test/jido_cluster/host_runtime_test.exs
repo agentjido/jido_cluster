@@ -43,6 +43,21 @@ defmodule JidoCluster.HostRuntimeTest do
              HostRuntime.probe(host, codec_registry: stable_registry)
   end
 
+  test "a host declares its core codec registry and rejects an invalid one" do
+    jido = __MODULE__.RegistryCore
+    start_supervised!({Jido, name: jido, namespace: "registry-contract"})
+    previous = Process.flag(:trap_exit, true)
+    invalid = HostRuntime.start_link(jido: jido, codec_registry: %{"agents/core" => :not_an_entry})
+    Process.flag(:trap_exit, previous)
+    assert {:error, :invalid_codec_registry} = invalid
+
+    entries = %{"agents/core" => {:agent, Jido.Agent}}
+    host = start_supervised!({HostRuntime, jido: jido, codec_registry: entries}, id: :registry_host)
+    assert {:ok, %{codec_registry: declared}} = HostRuntime.probe(host, codec_registry: Registry.new!(entries))
+    assert declared == Registry.new!(entries)
+    assert {:error, {:incompatible, :codec_registry}} = HostRuntime.probe(host, codec_registry: entries)
+  end
+
   test "allocation identifiers must be portable UTF-8" do
     jido = __MODULE__.AllocationCore
     start_supervised!({Jido, name: jido, namespace: "allocation-contract"})
