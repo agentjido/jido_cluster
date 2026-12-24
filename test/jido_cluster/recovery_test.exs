@@ -33,6 +33,23 @@ defmodule JidoCluster.RecoveryTest do
     %{options: options, topology: topology, server: server}
   end
 
+  test "an instance refuses to start when its journal cannot be opened", c do
+    stop_supervised!(Service)
+    :ok = JournalAdapter.mode(c.server, {:return, {:error, :unavailable}})
+    assert {:error, reason} = start_supervised({Service, c.options})
+    assert inspect(reason) =~ "journal_write_failed"
+    refute Process.whereis(Service)
+
+    invalid = Keyword.put(c.options, :journal, {JournalAdapter, server: :not_a_server})
+    assert {:error, reason} = start_supervised({Service, invalid})
+    assert inspect(reason) =~ "invalid_server"
+    refute Process.whereis(Service)
+
+    # The failed open leaves no scope owner behind, so the next start succeeds.
+    start_supervised!({Service, c.options})
+    assert %{status: :ready} = Cluster.status(Service)
+  end
+
   test "running intent restores committed state only after prior cleanup", c do
     token = Cluster.request_id(Service)
     {:ok, operation} = Cluster.deploy(Service, c.topology, request_id: token)
