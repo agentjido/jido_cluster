@@ -3,7 +3,7 @@ name: V3 Foundation CI
 on:
   pull_request:
   push:
-    branches: [main, v3, v3-spike]
+    branches: [main]
 
 permissions:
   contents: read

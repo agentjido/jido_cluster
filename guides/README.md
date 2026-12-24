@@ -1,6 +1,6 @@
 # Jido Cluster V3 guides
 
-These guides describe the current `v3-spike` runtime. The package is an alpha
+These guides describe the current V3 runtime on `main`. The package is an alpha
 local integration build. Start with a named deployment, then read the guide
 for the capability that your application needs.
 

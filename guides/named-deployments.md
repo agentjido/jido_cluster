@@ -1,6 +1,6 @@
 # Named deployments
 
-Status: draft for review. This guide describes the implemented `v3-spike` API.
+Status: draft for review. This guide describes the implemented V3 API on `main`.
 
 A named Cluster scope accepts root singleton Topologies. Cluster owns the
 scope journal, host claims, and placement requests. Core Jido owns Agent

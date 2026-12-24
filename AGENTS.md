@@ -13,7 +13,7 @@
 
 ## Standards
 
-- Work on `v3-spike` for the V3 foundation.
+- Work on `main` for the V3 foundation. Jido v2 support lives on `v2.x`.
 - Use the local sibling Jido V3 dependencies declared in `mix.exs`.
 - Jido owns Agent execution, checkpoint encoding, and commit revisions.
 - Use `Jido.Persistence.Store` for journal byte I/O and core persistence adapters.
