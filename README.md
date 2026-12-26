@@ -1,11 +1,13 @@
 # Jido Cluster
 
 > [!IMPORTANT]
-> **Jido Cluster stays a standalone package.** The default profile targets Jido v2.
-> The [experimental Jido v3 profile](guides/jido-v3.md) uses core Address placement
-> for planned moves and optional automatic recovery after a member disconnects.
-> It requires a local checkout with `Jido.Instance.Mesh`.
-> The remaining sections describe the v2 runtime.
+> **Keep the standalone package for Jido v2.** The first planned core
+> release with the keyed v3 manager is `3.0.0-beta.4`. The published
+> `3.0.0-beta.3` lacks this API. For a v3 migration test, replace
+> `[{:jido, path: jido_path}, {:jido_cluster, path: cluster_path}]`
+> with `[{:jido, github: "agentjido/jido", ref: "00d3018884b51f6f953fbb1c4652dc82aac4155a"}]`.
+> Remove both path overrides. Follow the [migration guide](guides/jido-v3.md)
+> to check your release and a copy of the data. The sections below cover v2.
 
 [![Hex.pm](https://img.shields.io/hexpm/v/jido_cluster.svg)](https://hex.pm/packages/jido_cluster)
 [![Hex Docs](https://img.shields.io/badge/hex-docs-lightgreen.svg)](https://hexdocs.pm/jido_cluster/)
